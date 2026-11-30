@@ -22,9 +22,10 @@ does, and 中 / EN. See [mod/warrant/README.md](mod/warrant/README.md) for the c
 One of these:
 
 - **Waypoint** — Browse panel, from this repository's `mods.json` (see below).
-- **From a release** — download `warrant-1.0.0.zip` and extract it into `Mods/Binaries/warrant/`.
-- **From source** — copy `mod/warrant/` into `Mods/Binaries/warrant/`; the Gateway compiles `.cs` beside `mod.json`
-  when it loads the folder, so a project build is not required.
+- **From a release** — download [warrant-1.0.0.zip](https://github.com/jienile297-lang/LocalExile-warrant/releases/download/warrant-v1.0.0/warrant-1.0.0.zip)
+  and extract it into `Mods/Binaries/warrant/`: `warrant.dll` beside `mod.json`, `settings.json` and `panel.html`.
+- **From source** — copy `mod/warrant/` into `Mods/Binaries/warrant/`; the Gateway compiles the `.cs` beside `mod.json`
+  when it loads the folder, so no project build is needed.
 
 Then `/mod` in game lists it. It works with LocalExile **v0.7.1-beta**, the release whose Mercenaries tables and
 `MercenaryContract` item field it reads.
