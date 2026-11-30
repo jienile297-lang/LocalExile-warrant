@@ -1,26 +1,51 @@
-import io, json, zipfile, hashlib, os, sys
-root = r"D:\LocalExile-warrant"
-mod  = os.path.join(root, "mod", "warrant")
-out  = os.path.join(root, "dist")
-os.makedirs(out, exist_ok=True)
-man  = json.load(io.open(os.path.join(mod, "mod.json"), encoding="utf-8"))
-name = "%s-%s" % (man["id"], man["version"])
-zip_path = os.path.join(out, name + ".zip")
-dll = r"C:\Users\123\AppData\Local\Temp\warrant-release\warrant.dll"
+#!/usr/bin/env python3
+"""Build warrant-<version>.zip, the release asset, from the mod folder and a built warrant.dll.
 
-# What goes into Mods/Binaries/warrant/: the built assembly beside what the Gateway reads, no README, no sources.
-entries = [("warrant.dll", dll)]
-for f in ("mod.json", "settings.json", "panel.html"):
-    entries.append((f, os.path.join(mod, f)))
+    python tools/build-release.py --dll <path to warrant.dll> [--out dist]
 
-with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-    for arc, src in entries:
-        z.write(src, arc)
+The zip holds exactly what goes into a LocalExile's Mods/Binaries/warrant/: warrant.dll beside mod.json,
+settings.json and panel.html. No README, no sources, no .pdb. It prints the SHA-256 of the zip, which is what
+the release notes and the asset's digest carry.
+"""
+import argparse
+import hashlib
+import io
+import json
+import os
+import zipfile
 
-data = open(zip_path, "rb").read()
-print("zip     ", zip_path)
-print("bytes   ", len(data))
-print("sha256  ", hashlib.sha256(data).hexdigest().upper())
-with zipfile.ZipFile(zip_path) as z:
-    for i in z.infolist():
-        print("  %-16s %7d" % (i.filename, i.file_size))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MOD = os.path.join(ROOT, "mod", "warrant")
+PAYLOAD = ("mod.json", "settings.json", "panel.html")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build the warrant release zip.")
+    parser.add_argument("--dll", required=True, help="the warrant.dll built against a LocalExile checkout")
+    parser.add_argument("--out", default=os.path.join(ROOT, "dist"), help="where to write the zip")
+    args = parser.parse_args()
+
+    manifest = json.load(io.open(os.path.join(MOD, "mod.json"), encoding="utf-8"))
+    name = "%s-%s" % (manifest["id"], manifest["version"])
+    os.makedirs(args.out, exist_ok=True)
+    path = os.path.join(args.out, name + ".zip")
+
+    entries = [(os.path.basename(args.dll), args.dll)]
+    entries += [(f, os.path.join(MOD, f)) for f in PAYLOAD]
+
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for arcname, source in entries:
+            archive.write(source, arcname)
+
+    data = open(path, "rb").read()
+    print("zip    ", path)
+    print("bytes  ", len(data))
+    print("sha256 ", hashlib.sha256(data).hexdigest())
+    with zipfile.ZipFile(path) as archive:
+        for info in archive.infolist():
+            print("  %-16s %7d" % (info.filename, info.file_size))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
